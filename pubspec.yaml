@@ -1,11 +1,10 @@
 name: gocaptcha
 description: A flutter widget for gocaptcha where github repo is "gocaptcha:https://github.com/wenlng/go-captcha"
-version: 0.0.1+7
+version: 0.0.1+8
 homepage: https://github.com/halfcement/gocaptcha
 
 environment:
-  sdk: ^3.9.2
-  flutter: '>=3.3.0'
+  sdk: ">=2.17.0 <4.0.0"
 
 dependencies:
   flutter:
@@ -18,7 +17,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

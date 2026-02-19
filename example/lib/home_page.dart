@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'click_page.dart';
 import 'slide_page.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({
+    super.key,
+    required this.clickCaptchaDataUrl,
+    required this.clickCaptchaVerifyUrl,
+  });
+
+  final String clickCaptchaDataUrl;
+  final String clickCaptchaVerifyUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -17,10 +25,25 @@ class HomePage extends StatelessWidget {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => SlidePage()),
+                  MaterialPageRoute(builder: (_) => const SlidePage()),
                 );
               },
-              child: Text("Slide Page"),
+              child: const Text('Slide Page'),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                  builder: (_) => ClickPage(
+                    captchaDataUrl: clickCaptchaDataUrl,
+                    captchaVerifyUrl: clickCaptchaVerifyUrl,
+                  ),
+                ),
+                );
+              },
+              child: const Text('Click Page'),
             ),
           ],
         ),

@@ -79,7 +79,6 @@ class _SlideCaptchaState extends State<SlideCaptcha> {
                     vertical: 12,
                   ),
                   child: Row(
-                    spacing: 8,
                     children: [
                       Text(
                         widget.title ?? "请拖动滑块完成拼图",
@@ -88,11 +87,13 @@ class _SlideCaptchaState extends State<SlideCaptcha> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      const SizedBox(width: 8),
                       const Spacer(),
                       GestureDetector(
                         onTap: () => Navigator.pop(context),
                         child: Icon(CupertinoIcons.clear_circled),
                       ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () => getData(),
                         child: Icon(CupertinoIcons.refresh_circled),
