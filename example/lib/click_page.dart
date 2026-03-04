@@ -25,35 +25,21 @@ class _ClickPageState extends State<ClickPage> {
     debugPrint('[ClickCaptcha] GET $url');
     try {
       final res = await http.get(Uri.parse(url));
-      debugPrint('[ClickCaptcha] response status=${res.statusCode} bodyLength=${res.body.length}');
-      if (res.statusCode != 200) {
-        debugPrint('[ClickCaptcha] 非 200 直接返回 null，body 前 200 字: ${res.body.length > 200 ? res.body.substring(0, 200) : res.body}');
-        return null;
-      }
+      if (res.statusCode != 200) return null;
       final decoded = jsonDecode(res.body);
-      if (decoded is! Map<String, dynamic>) {
-        debugPrint('[ClickCaptcha] 返回不是 Map，类型: ${decoded.runtimeType}');
-        return null;
-      }
-      final map = decoded;
-      debugPrint('[ClickCaptcha] 返回字段: ${map.keys.toList()}');
+      if (decoded is! Map<String, dynamic>) return null;
 
-      // 兼容 data 包裹：{ "data": { ... } }
-      final Map<String, dynamic> dataMap = map['data'] is Map<String, dynamic>
-          ? map['data'] as Map<String, dynamic>
-          : map;
+      final Map<String, dynamic> dataMap =
+          decoded['data'] is Map<String, dynamic>
+              ? decoded['data'] as Map<String, dynamic>
+              : decoded;
 
-      // 兼容后端 snake_case：image_base64 / thumb_base64 / captcha_key / captcha_id
       final image = (dataMap['image_base64'] ?? dataMap['image']) as String?;
       final thumb = (dataMap['thumb_base64'] ?? dataMap['thumb']) as String?;
-      final captchaId = dataMap['captcha_id']?.toString() ?? dataMap['captchaId']?.toString();
-      final captchaKey = dataMap['captcha_key']?.toString() ?? dataMap['captchaKey']?.toString();
-
-      debugPrint('[ClickCaptcha] image=${image != null ? "${image.length} 字符" : "null"} thumb=${thumb != null ? "${thumb.length} 字符" : "null"} id=$captchaId key=$captchaKey');
-
-      if (image == null || image.isEmpty || thumb == null || thumb.isEmpty) {
-        debugPrint('[ClickCaptcha] image 或 thumb 为空，视为无验证码');
-      }
+      final captchaId =
+          dataMap['captcha_id']?.toString() ?? dataMap['captchaId']?.toString();
+      final captchaKey = dataMap['captcha_key']?.toString() ??
+          dataMap['captchaKey']?.toString();
 
       return ClickData(
         image: image,
@@ -61,37 +47,64 @@ class _ClickPageState extends State<ClickPage> {
         captchaId: captchaId,
         captchaKey: captchaKey,
       );
-    } catch (e, st) {
-      debugPrint('[ClickCaptcha] getCaptcha 异常: $e');
-      debugPrint('[ClickCaptcha] $st');
+    } catch (e) {
+      debugPrint('[ClickCaptcha] getCaptcha error: $e');
       return null;
     }
   }
 
   Future<bool> checkCaptcha(ClickCaptchaEndModel model) async {
     final url = widget.captchaVerifyUrl;
-    debugPrint('[ClickCaptcha] POST $url body=${model.toJson()}');
     try {
       final res = await http.post(
         Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(model.toJson()),
       );
-      debugPrint('[ClickCaptcha] verify status=${res.statusCode} body=${res.body}');
       if (res.statusCode != 200) return false;
       final map = jsonDecode(res.body) as Map<String, dynamic>?;
       if (map == null) return false;
-      // 常见返回：code == 0 或 success == true 表示通过
       final code = map['code'];
-      final success = map['success'];
-      if (code != null && code is num) return code == 0;
-      if (success == true) return true;
+      if (code is num) return code == 0;
+      if (map['success'] == true) return true;
       return false;
-    } catch (e, st) {
-      debugPrint('[ClickCaptcha] checkCaptcha 异常: $e');
-      debugPrint('[ClickCaptcha] $st');
+    } catch (e) {
+      debugPrint('[ClickCaptcha] checkCaptcha error: $e');
       return false;
     }
+  }
+
+  void _openCaptcha(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return ClickCaptcha(
+          getCaptcha: getCaptcha,
+          checkCaptcha: checkCaptcha,
+          onSuccess: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Verify Pass ✓')),
+            );
+          },
+          config: ClickConfig(
+            title: 'Please click the characters in order',
+            noVerifyCodeText: 'No Verify Code',
+            // 颜色自动适配暗黑/亮色模式
+            backgroundColor: isDark ? const Color(0xFF2C2C2C) : Colors.white,
+            titleColor: isDark ? Colors.white : Colors.black87,
+            iconColor: isDark ? Colors.white70 : Colors.black54,
+          ),
+          // [可选] 自定义 Confirm 按钮，替代默认 ElevatedButton
+          // 若不传则使用内置按钮
+          confirmBuilder: (onConfirm) => ElevatedButton(
+            onPressed: onConfirm,
+            child: const Text('Confirm'),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -99,34 +112,9 @@ class _ClickPageState extends State<ClickPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Click Captcha')),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ElevatedButton(
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => ClickCaptcha(
-                    getCaptcha: getCaptcha,
-                    checkCaptcha: checkCaptcha,
-                    onSuccess: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Verify Pass')),
-                      );
-                    },
-                    config: const ClickConfig(
-                      title: 'Please click the text in the image in order',
-                      buttonText: 'Confirm',
-                      noVerifyCodeText: "No Verify Code"
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Open Click Captcha'),
-            ),
-          ],
+        child: ElevatedButton(
+          onPressed: () => _openCaptcha(context),
+          child: const Text('Open Click Captcha'),
         ),
       ),
     );
