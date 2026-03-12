@@ -1,9 +1,14 @@
 import 'dart:ui';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:gocaptcha_example/home_page.dart';
+
+/// Click 验证码数据接口（仅用于 click，slide 保持原样）
+const String clickCaptchaDataUrl = 'http://localhost:3000/api/v1/captcha/click_data';
+
+/// Click 验证码校验接口（仅用于 click，slide 保持原样）
+const String clickCaptchaVerifyUrl = 'http://localhost:3000/api/v1/captcha/click_check';
 
 void main() {
   runApp(const MyApp());
@@ -38,7 +43,10 @@ class _MyAppState extends State<MyApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: HomePage(),
+      home: HomePage(
+        clickCaptchaDataUrl: clickCaptchaDataUrl,
+        clickCaptchaVerifyUrl: clickCaptchaVerifyUrl,
+      ),
     );
   }
 }
